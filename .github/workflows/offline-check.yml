@@ -1,6 +1,8 @@
 name: offline-check
 # Manual: downloads real BRouter tiles for Harrisonburg -> Kalona and measures size, time and memory.
 on:
+  push:
+    paths: ['.github/workflows/offline-check.yml', 'offline/**', 'brouter/**']
   workflow_dispatch:
     inputs:
       segments_url:
@@ -18,7 +20,7 @@ jobs:
         run: |
           mkdir -p rd5
           for t in W80_N35 W85_N35 W90_N35 W95_N35 W80_N40 W85_N40 W90_N40 W95_N40; do
-            curl -fSL --retry 3 -o rd5/$t.rd5 "${{ inputs.segments_url }}/$t.rd5" || rm -f rd5/$t.rd5
+            curl -fSL --retry 3 -o rd5/$t.rd5 "${{ inputs.segments_url || 'https://brouter.de/brouter/segments4' }}/$t.rd5" || rm -f rd5/$t.rd5
           done
           ls -la rd5
       - name: Route Harrisonburg -> Kalona
