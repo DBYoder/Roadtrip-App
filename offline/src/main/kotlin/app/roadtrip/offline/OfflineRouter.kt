@@ -11,16 +11,15 @@ import java.io.File
 import kotlin.math.floor
 
 /**
- * Routing preferences. [targetSpeedKmh] is BRouter's `vmax`: both the speed cap it assumes on fast roads and how much it
- * values time over energy. Its car profile defaults to 90 km/h (56 mph), an eco setting that barely prefers interstates.
+ * Routing preferences. The default profile `car-fast` minimises travel time on a US-tuned speed model; `car-vario` is
+ * BRouter's kinematic eco/time blend (its 90 km/h default target makes it prefer short roads over interstates).
  */
 data class RouteOptions(
-    val targetSpeedKmh: Int = 120,
+    val profile: String = OfflineRouter.DEFAULT_PROFILE,
     val avoidTolls: Boolean = false,
     val avoidMotorways: Boolean = false,
 ) {
     internal fun toParams(): HashMap<String, String> = hashMapOf(
-        "vmax" to targetSpeedKmh.toString(),
         "avoid_toll" to (if (avoidTolls) "1" else "0"),
         "avoid_motorways" to (if (avoidMotorways) "1" else "0"),
     )
@@ -30,7 +29,7 @@ data class RouteOptions(
  * Car routing with no network, on top of BRouter and its `.rd5` segment files.
  *
  * [segmentDir] holds the downloaded 5x5-degree tiles (`E5_N50.rd5`...). [profileDir] holds
- * `car-vario.brf` and `lookups.dat`; [installProfile] puts the bundled copies there.
+ * the `.brf` profiles and `lookups.dat`; [installProfile] puts the bundled copies there.
  *
  * BRouter keeps global caches, so calls are serialised. Routing a long trip takes a while
  * (seconds to a minute on a phone-class CPU): call [route] off the main thread.
@@ -38,7 +37,6 @@ data class RouteOptions(
 class OfflineRouter(
     private val segmentDir: File,
     private val profileDir: File,
-    private val profile: String = DEFAULT_PROFILE,
 ) {
     /** Route start -> [via]... -> end. Time per point is BRouter's kinematic estimate. */
     @Synchronized
@@ -47,7 +45,7 @@ class OfflineRouter(
         if (missing.isNotEmpty()) {
             throw RoutingException("Missing map data: " + missing.joinToString(", "))
         }
-        val profileFile = File(profileDir, "$profile.brf")
+        val profileFile = File(profileDir, "${options.profile}.brf")
         if (!profileFile.isFile || !File(profileDir, "lookups.dat").isFile) {
             throw RoutingException("Routing profile not installed in $profileDir")
         }
@@ -69,12 +67,13 @@ class OfflineRouter(
         tilesFor(points).filterNot { File(segmentDir, it).isFile }
 
     companion object {
-        const val DEFAULT_PROFILE = "car-vario"
+        const val DEFAULT_PROFILE = "car-fast"
+        val PROFILES = listOf("car-fast", "car-vario")
 
-        /** Copy the bundled profile and lookup table into [dir] (idempotent). */
-        fun installProfile(dir: File, profile: String = DEFAULT_PROFILE) {
+        /** Copy the bundled profiles and lookup table into [dir] (idempotent). */
+        fun installProfile(dir: File) {
             dir.mkdirs()
-            for (name in listOf("$profile.brf", "lookups.dat")) {
+            for (name in PROFILES.map { "$it.brf" } + "lookups.dat") {
                 val src = OfflineRouter::class.java.getResourceAsStream("/brouter/$name")
                     ?: throw IllegalStateException("bundled $name missing")
                 src.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }

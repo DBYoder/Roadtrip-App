@@ -2,7 +2,7 @@
 
 `OfflineRouter`: car routing with no network, using the vendored BRouter (`:brouter`) and `.rd5` tiles.
 
-- `installProfile(dir)` copies the bundled `car-vario.brf` + `lookups.dat` out of the jar (BRouter reads files).
+- `installProfile(dir)` copies the bundled profiles (`car-fast`, the default: least travel time with US speeds; `car-vario`: BRouter's kinematic eco/time blend) + `lookups.dat` out of the jar (BRouter reads files).
 - `route(start, end, via)` returns an engine `RouteData` with BRouter's per-point kinematic times, ready for `toRoute()`.
 - `missingTiles(points)` / `tilesFor(points)` name the 5x5-degree tiles a trip needs (e.g. `W80_N35.rd5`).
 

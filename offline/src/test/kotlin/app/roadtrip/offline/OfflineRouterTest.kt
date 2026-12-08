@@ -44,6 +44,13 @@ class OfflineRouterTest {
         assertTrue(route.plannedTotalS > 0.0)
     }
 
+    @Test fun bothProfilesRouteAndOptionsParse() {
+        for (opt in listOf(RouteOptions(), RouteOptions(profile = "car-vario"), RouteOptions(avoidTolls = true, avoidMotorways = true))) {
+            val d = router.route(a, b, options = opt)
+            assertTrue(d.distanceM > 500.0 && d.durationS > 10.0, "$opt: ${d.distanceM} m ${d.durationS} s")
+        }
+    }
+
     @Test fun viaPointForcesDetour() {
         val direct = router.route(a, b)
         val via = LatLng(50.0005, 8.7237)

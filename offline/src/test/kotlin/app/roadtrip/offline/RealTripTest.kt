@@ -59,11 +59,10 @@ class RealTripTest {
         val start = PlaceIndex.bundled().search("Harrisonburg, VA").first().location
         val end = PlaceIndex.bundled().search("Kalona, IA").first().location
         val variants = listOf(
-            "vmax90 (old default)" to RouteOptions(targetSpeedKmh = 90),
-            "vmax110" to RouteOptions(targetSpeedKmh = 110),
-            "vmax120" to RouteOptions(targetSpeedKmh = 120),
-            "vmax130" to RouteOptions(targetSpeedKmh = 130),
-            "vmax120 no tolls" to RouteOptions(targetSpeedKmh = 120, avoidTolls = true),
+            "car-vario (old default)" to RouteOptions(profile = "car-vario"),
+            "car-fast" to RouteOptions(),
+            "car-fast no tolls" to RouteOptions(avoidTolls = true),
+            "car-fast no motorway" to RouteOptions(avoidMotorways = true),
         )
         for ((name, opt) in variants) {
             val t0 = System.nanoTime()
@@ -74,33 +73,5 @@ class RealTripTest {
                 name, d.distanceM / 1609.344, d.durationS / 3600, d.distanceM / d.durationS * 2.23694, secs,
                 trip.states.joinToString(">") { it.code + (it.endM - it.startM).let { m -> "" + (m / 1609.344).toInt() } }))
         }
-    }
-
-    /** Diagnostic: BRouter's own log for a variant that fails. */
-    @Test fun debugLog() {
-        val dir = System.getenv("RD5_DIR")?.let(::File)
-        if (dir == null || !dir.isDirectory || System.getenv("RD5_DEBUG") == null) return
-        val profiles = Files.createTempDirectory("brf").toFile().also { OfflineRouter.installProfile(it) }
-        val start = PlaceIndex.bundled().search("Harrisonburg, VA").first().location
-        val end = PlaceIndex.bundled().search("Kalona, IA").first().location
-        val wl = listOf(start, end).mapIndexed { i, p -> btools.router.OsmNodeNamed().apply {
-            name = "wp$i"; ilon = 180_000_000 + Math.round(p.lon * 1e6).toInt(); ilat = 90_000_000 + Math.round(p.lat * 1e6).toInt() } }
-        val ctx = btools.router.RoutingContext().apply {
-            localFunction = File(profiles, "car-vario.brf").absolutePath
-            keyValues = hashMapOf("vmax" to "110")
-        }
-        val out = Files.createTempDirectory("out").toFile()
-        val buf = java.io.ByteArrayOutputStream()
-        val old = System.out
-        System.setOut(java.io.PrintStream(buf, true))
-        try {
-            val e = btools.router.RoutingEngine(File(out, "t").absolutePath, null, dir, wl, ctx)
-            e.doRun(0)
-            System.setOut(old)
-            println("DBG error=" + e.errorMessage)
-        } finally { System.setOut(old) }
-        val lines = buf.toString().lines()
-        println("DBG lines=" + lines.size)
-        lines.takeLast(60).forEach { println("DBG " + it.take(200)) }
     }
 }
