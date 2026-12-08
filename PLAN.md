@@ -216,9 +216,13 @@ Consequences:
 ## 9. Next
 1. Install on the head unit and try `FULL SCREEN HUD` with the simulated drive (`docs/HEAD_UNIT.md`). HUD layouts for ultra-wide,
    16:9, narrow panels and portrait are already adaptive and are rendered in CI (branch `ci-previews`).
-2. Offline routing (in progress): `:brouter` + `OfflineRouter` done and tested against a real rd5. Still to do: offline place
-   search (bundled GeoNames list), map-data provisioning (which tiles, where from, how onto the unit), wiring into the app,
-   and a real-size timing/size check with the actual trip tiles (needs data from brouter.de, blocked in the sandbox; CI can fetch).
+2. Offline routing: **proven on real data** (CI workflow `offline-check`, tiles from brouter.de). Harrisonburg to Kalona needs
+   5 of the 8 tiles in the corridor; the 8 tiles are 610 MB (39-116 MB each; the 5 needed are ~330 MB). BRouter picked
+   VA > WV > MD > PA > OH > IN > IL > IA (I-81, I-68, PA/OH turnpikes, I-80): 879 mi, 17.8 h planned (49 mph average, so
+   conservative), computed in ~34 s on a CI core with ~150 MB heap. Offline place search is done (`PlaceIndex`, 29,880 US places,
+   MIT data). Still to do: map-data provisioning in the app (copy tiles by USB/file manager or one-time Wi-Fi download; show
+   which tiles a trip needs), routing on a background thread with a progress screen (expect minutes on a head unit CPU, set
+   `largeHeap`), and an optional via-point so the user can steer the route (e.g. via Columbus).
 3. Phase 2, head-unit first: foreground location service (platform GPS), trip entry (offline place search + `OfflineRouter`), persisted trip + event log for crash-resume, real controls (pause / resume / finish) replacing the sim taps.
 4. Android Auto car test (`docs/ANDROID_AUTO_SPIKE.md`) stays optional.
 
