@@ -164,7 +164,7 @@ class NeonRenderer(private val fonts: NeonFonts) {
 
         val cur = s?.states?.firstOrNull { it.status == StateStatus.CURRENT } ?: s?.states?.firstOrNull { it.status == StateStatus.UPCOMING }
         val ahead = s?.aheadOfPlanWithStopsMs ?: 0L
-        val tiles = listOf(
+        val tiles = mutableListOf(
             Tile("SPEED", s?.let { Fmt.speed(it.speedMps) } ?: "--", "MPH", s?.let { "MAX ${Fmt.speed(it.maxSpeedMps)}" } ?: "", Neon.CYAN, true),
             Tile("MOVING AVG", s?.let { Fmt.speed(it.avgSpeedMovingMps) } ?: "--", "MPH", s?.let { "OVERALL ${Fmt.speed(it.avgSpeedOverallMps)}" } ?: "", Neon.FG_PRIMARY, false),
             Tile(
@@ -192,6 +192,9 @@ class NeonRenderer(private val fonts: NeonFonts) {
                 Neon.MAGENTA, true,
             ),
         )
+        if (s?.status == TripStatus.ARRIVED) {
+            tiles[5] = Tile("TRIP TIME", Fmt.duration(s.elapsedMs), "", "${Fmt.distance(s.distanceDrivenM).uppercase(Locale.US)} DRIVEN", Neon.LIME, true)
+        }
         for ((i, t) in tiles.withIndex()) {
             val col = i % cols
             val row = i / cols

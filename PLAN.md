@@ -186,6 +186,25 @@ first for that reason.
 | Battery/thermal on long drives | Low | 1–2 s fixes, foreground service, no wakelocks beyond need |
 | Can't compile Android here | Medium | `:engine` is pure JVM; Android modules built on your machine or CI |
 
+## 7b. Head unit pivot (new information)
+
+The car is an **aftermarket Android head unit (Android 13 per the owner, to be confirmed)** that installs APKs and auto-starts
+Android Auto when the phone connects over Bluetooth. Android Auto fills the screen but the owner can switch back to the unit's
+home screen. Google Maps and Podcast Addict run through the phone via Android Auto.
+
+Consequences:
+- Android Auto has fixed panels (navigation app, media app, calls/suggestions): a third-party HUD cannot take a "third of the
+  screen" beside Maps and a podcast app. Our Auto service would *replace Maps* in the nav panel. Messaging/communication
+  categories have no surface at all (notifications only).
+- **Primary target is now the head unit itself:** install this APK on it, full-screen HUD, its own GPS, no phone or Android Auto
+  involved. The owner flips between Android Auto and the home screen to glance at it.
+- The Android Auto service stays in the code, dormant, until the car test says otherwise.
+- Open Launcher (github.com/dw2lam/openlauncher) is a head-unit home screen with speed/trip-meter/altimeter widgets but no route
+  or state tracking, and its widgets are hidden while Android Auto is up. Optional later: a floating/embedded HUD there.
+- Head units are often offline: trip entry needs internet (phone hotspot) or a trip file made on the phone.
+- Head unit location: use the platform `LocationManager` (many units have no Google Play Services, so no Fused provider).
+- Tracking must survive switching to Android Auto (our app goes to the background): foreground service.
+
 ## 8. Decisions (settled)
 - **Build:** GitHub Actions produces the sideloadable APK. No local Android Studio assumed.
 - **Routing/geocoding:** free services: OSRM (route) + Nominatim (geocode). Doesn't need to be perfect.
@@ -193,9 +212,11 @@ first for that reason.
 - **Units:** miles / mph.
 
 ## 9. Next
-1. Run the spike on the DHU (then the car) and report the pass/fail table in `docs/ANDROID_AUTO_SPIKE.md`.
-2. If it passes: Phase 2 (real trip entry via Nominatim/OSRM, foreground location service, Room, phone screens).
-   If not: switch to the `PaneTemplate` + bitmap fallback in §2 based on how it failed.
+1. Install on the head unit and try `FULL SCREEN HUD` with the simulated drive (`docs/HEAD_UNIT.md`). HUD layouts for ultra-wide,
+   16:9, narrow panels and portrait are already adaptive and are rendered in CI (branch `ci-previews`).
+2. Phase 2, head-unit first: foreground location service (platform GPS), trip entry (Nominatim + OSRM, online via hotspot or a
+   trip file), persisted trip + event log for crash-resume, real controls (pause / resume / finish) replacing the sim taps.
+3. Android Auto car test (`docs/ANDROID_AUTO_SPIKE.md`) stays optional.
 
 Build notes: the spike is a single `:app` module (renderer + car + phone), not the `:design`/`:car` split sketched in §3;
 we split once the spike proves out. Sandboxes that can't reach Google's Maven can still run `./gradlew :engine:test -PnoAndroid=true`.
