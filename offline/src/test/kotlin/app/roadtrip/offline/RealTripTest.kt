@@ -49,4 +49,30 @@ class RealTripTest {
         assertTrue(data.distanceM / 1609.344 in 650.0..1000.0, "miles ${data.distanceM / 1609.344}")
         assertTrue(route.plannedTotalS / 3600 in 9.0..20.0, "hours ${route.plannedTotalS / 3600}")
     }
+
+    /** Same trip with different preferences, to see what actually changes the road chosen. */
+    @Test fun optionVariants() {
+        val dir = System.getenv("RD5_DIR")?.let(::File)
+        if (dir == null || !dir.isDirectory) return
+        val profiles = Files.createTempDirectory("brf").toFile().also { OfflineRouter.installProfile(it) }
+        val router = OfflineRouter(dir, profiles)
+        val start = PlaceIndex.bundled().search("Harrisonburg, VA").first().location
+        val end = PlaceIndex.bundled().search("Kalona, IA").first().location
+        val variants = listOf(
+            "vmax90 (old default)" to RouteOptions(targetSpeedKmh = 90),
+            "vmax110" to RouteOptions(targetSpeedKmh = 110),
+            "vmax120" to RouteOptions(targetSpeedKmh = 120),
+            "vmax130" to RouteOptions(targetSpeedKmh = 130),
+            "vmax120 no tolls" to RouteOptions(targetSpeedKmh = 120, avoidTolls = true),
+        )
+        for ((name, opt) in variants) {
+            val t0 = System.nanoTime()
+            val d = router.route(start, end, options = opt)
+            val secs = (System.nanoTime() - t0) / 1e9
+            val trip = app.roadtrip.engine.TripFactory.fromRouteData("v", "a", "b", d)
+            println("VARIANT %-22s %4.0f mi %5.2f h  avg %4.1f mph  %4.0fs  %s".format(
+                name, d.distanceM / 1609.344, d.durationS / 3600, d.distanceM / d.durationS * 2.23694, secs,
+                trip.states.joinToString(">") { it.code + (it.endM - it.startM).let { m -> "" + (m / 1609.344).toInt() } }))
+        }
+    }
 }

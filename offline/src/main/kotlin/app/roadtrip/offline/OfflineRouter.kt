@@ -11,6 +11,22 @@ import java.io.File
 import kotlin.math.floor
 
 /**
+ * Routing preferences. [targetSpeedKmh] is BRouter's `vmax`: both the speed cap it assumes on fast roads and how much it
+ * values time over energy. Its car profile defaults to 90 km/h (56 mph), an eco setting that barely prefers interstates.
+ */
+data class RouteOptions(
+    val targetSpeedKmh: Int = 120,
+    val avoidTolls: Boolean = false,
+    val avoidMotorways: Boolean = false,
+) {
+    internal fun toParams(): HashMap<String, String> = hashMapOf(
+        "vmax" to targetSpeedKmh.toString(),
+        "avoid_toll" to (if (avoidTolls) "1" else "0"),
+        "avoid_motorways" to (if (avoidMotorways) "1" else "0"),
+    )
+}
+
+/**
  * Car routing with no network, on top of BRouter and its `.rd5` segment files.
  *
  * [segmentDir] holds the downloaded 5x5-degree tiles (`E5_N50.rd5`...). [profileDir] holds
@@ -26,7 +42,7 @@ class OfflineRouter(
 ) {
     /** Route start -> [via]... -> end. Time per point is BRouter's kinematic estimate. */
     @Synchronized
-    fun route(start: LatLng, end: LatLng, via: List<LatLng> = emptyList()): RouteData {
+    fun route(start: LatLng, end: LatLng, via: List<LatLng> = emptyList(), options: RouteOptions = RouteOptions()): RouteData {
         val missing = missingTiles(listOf(start) + via + end)
         if (missing.isNotEmpty()) {
             throw RoutingException("Missing map data: " + missing.joinToString(", "))
@@ -36,7 +52,10 @@ class OfflineRouter(
             throw RoutingException("Routing profile not installed in $profileDir")
         }
         val waypoints = (listOf(start) + via + end).mapIndexed { i, p -> waypoint("wp$i", p) }
-        val ctx = RoutingContext().apply { localFunction = profileFile.absolutePath }
+        val ctx = RoutingContext().apply {
+            localFunction = profileFile.absolutePath
+            keyValues = options.toParams()
+        }
         val engine = RoutingEngine(null, null, segmentDir, waypoints, ctx)
         engine.quite = true
         engine.doRun(0)

@@ -27,6 +27,6 @@ jobs:
         env:
           RD5_DIR: ${{ github.workspace }}/rd5
           JAVA_TOOL_OPTIONS: -Xmx512m
-        run: ./gradlew :offline:test --tests '*RealTripTest*' -PnoAndroid=true -i --stacktrace | grep -E "TILES|NEEDED|MISSING|ROUTE|AVG|STATES|WAYPOINTS|STRAIGHT|SECOND|skipped|FAILED|Exception|mismatch|Error" || true
+        run: ./gradlew :offline:test --tests '*RealTripTest*' -PnoAndroid=true -i --stacktrace | grep -E "VARIANT|TILES|NEEDED|MISSING|ROUTE|AVG|STATES|WAYPOINTS|STRAIGHT|SECOND|skipped|FAILED|Exception|mismatch|Error" || true
       - name: Result
         run: grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' offline/build/test-results/test/*RealTrip*.xml
