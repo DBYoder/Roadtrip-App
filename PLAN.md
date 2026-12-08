@@ -152,8 +152,11 @@ for anything read at a glance. In the car UI use `fg-secondary` or brighter, 4.5
 progress bar, runs in the Desktop Head Unit and on a real car/head unit with Unknown sources on.
 Confirms §2 assumptions. *Needs a machine with Android Studio/SDK.*
 
-**Phase 1 — `:engine`.** Route model, snapping, state segmentation, moving/stopped detection, pace
-and ETA, with GPX-replay tests (record a real drive, replay it). Buildable and testable *here*.
+**Phase 1 — `:engine`.** ✅ **Done** (see `engine/README.md`). Route model, snapping, state segmentation,
+moving/stopped detection, pace and ETA, a drive simulator, and 35 unit tests (all passing; CI in
+`.github/workflows/engine.yml`). `./gradlew :engine:run` prints a full simulated Harrisonburg → Kalona drive.
+Still to do here: replay a *real* recorded GPX once you have one, and check OSRM/Nominatim parsing against live
+responses (the build sandbox can't reach them).
 
 **Phase 2 — Phone app.** Trip setup (geocode/route/preview with state list), foreground location
 service, Room, Neon Grid Compose screens (Setup · Live · Summary).
@@ -180,8 +183,12 @@ first for that reason.
 | Battery/thermal on long drives | Low | 1–2 s fixes, foreground service, no wakelocks beyond need |
 | Can't compile Android here | Medium | `:engine` is pure JVM; Android modules built on your machine or CI |
 
-## 8. Open questions for you
-1. Android Auto on a **head unit in your car**, or only via the phone/DHU for now? (Affects testing.)
-2. Do you have **Android Studio** available, or should I set up **GitHub Actions** to build the APK for sideloading?
-3. Routing provider preference: free (OSRM/OpenRouteService) vs. Google (better road accuracy, needs billing key).
-4. Units: miles/mph (assumed).
+## 8. Decisions (settled)
+- **Build:** GitHub Actions produces the sideloadable APK. No local Android Studio assumed.
+- **Routing/geocoding:** free services: OSRM (route) + Nominatim (geocode). Doesn't need to be perfect.
+- **Testing:** emulator / Android Auto Desktop Head Unit first, driven by the simulator in `:engine`; real head unit later.
+- **Units:** miles / mph.
+
+## 9. Next
+Phase 2 (phone app) and Phase 0 (Android Auto spike) both need the Android modules; the next step is adding
+`:design`, `:app`, `:car` plus a CI job that builds the debug APK.
