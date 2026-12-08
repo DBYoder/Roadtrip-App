@@ -68,8 +68,12 @@ class NeonRenderer(private val fonts: NeonFonts) {
     private fun drawHeader(c: Canvas, a: RectF, u: Float, trip: Trip, s: TripSnapshot?) {
         val base = a.top + 6.5f * u
         val third = a.width() / 3f
-        text(c, trip.originName.uppercase(Locale.US), a.left, base, 4.6f * u, fonts.mono, Neon.FG_PRIMARY, Paint.Align.LEFT, maxWidth = third * 0.95f)
-        text(c, trip.destinationName.uppercase(Locale.US), a.right, base, 4.6f * u, fonts.mono, Neon.FG_PRIMARY, Paint.Align.RIGHT, maxWidth = third * 0.95f)
+        val origin = trip.originName.uppercase(Locale.US)
+        val dest = trip.destinationName.uppercase(Locale.US)
+        // One shared size so a long place name doesn't make the pair look mismatched.
+        val size = min(fitSize(origin, 4.6f * u, third * 0.95f), fitSize(dest, 4.6f * u, third * 0.95f))
+        text(c, origin, a.left, base, size, fonts.mono, Neon.FG_PRIMARY, Paint.Align.LEFT)
+        text(c, dest, a.right, base, size, fonts.mono, Neon.FG_PRIMARY, Paint.Align.RIGHT)
         val (banner, color) = when {
             s == null -> "STANDBY" to Neon.FG_SECONDARY
             s.status == TripStatus.ARRIVED -> "ARRIVED" to Neon.LIME
@@ -206,29 +210,37 @@ class NeonRenderer(private val fonts: NeonFonts) {
         c.drawRect(box, p)
         brackets(c, box, u, if (t.glow) t.color else Neon.CYAN)
 
-        val pad = 2.4f * u
+        // Everything inside a tile scales with the tile itself (not the screen), so short or narrow tiles never overlap.
+        // A tile's content is designed in a 40 x 29 "tile unit" box; extra height is split above and below.
+        val tu = min(box.height() / 29f, box.width() / 40f)
+        val top = box.top + max(0f, (box.height() - 29f * tu) / 2f)
+        val pad = 2.4f * tu
         val inner = box.width() - pad * 2
-        text(c, t.label, box.left + pad, box.top + pad + 3.4f * u, 3.5f * u, fonts.mono, Neon.FG_SECONDARY, Paint.Align.LEFT, maxWidth = inner, tracking = 0.12f)
+        text(c, t.label, box.left + pad, top + pad + 3.4f * tu, 3.5f * tu, fonts.mono, Neon.FG_SECONDARY, Paint.Align.LEFT, maxWidth = inner, tracking = 0.12f)
 
         // value (+ small unit on the same baseline)
-        val valueSize = 12.5f * u
-        val baseline = box.top + box.height() * 0.66f
-        val unitSize = 4f * u
-        p.typeface = fonts.display; p.fontVariationSettings = "'wght' 700"; p.textSize = valueSize
-        val unitW = if (t.unit.isEmpty()) 0f else {
-            p.typeface = fonts.mono; p.fontVariationSettings = null; p.textSize = unitSize
-            p.measureText(t.unit) + 1.6f * u
-        }
+        val valueSize = 12.5f * tu
+        val baseline = top + 29f * tu * 0.66f
+        val unitSize = 4f * tu
+        p.typeface = fonts.mono; p.fontVariationSettings = null; p.textSize = unitSize
+        val unitW = if (t.unit.isEmpty()) 0f else p.measureText(t.unit) + 1.6f * tu
         val used = text(
             c, t.value, box.left + pad, baseline, valueSize, fonts.display, t.color, Paint.Align.LEFT,
-            glow = if (t.glow) 1.8f * u else 0f, maxWidth = inner - unitW, bold = true,
+            glow = if (t.glow) 1.8f * tu else 0f, maxWidth = inner - unitW, bold = true,
         )
-        if (t.unit.isNotEmpty()) text(c, t.unit, box.left + pad + used + 1.6f * u, baseline, unitSize, fonts.mono, Neon.FG_SECONDARY, Paint.Align.LEFT)
+        if (t.unit.isNotEmpty()) text(c, t.unit, box.left + pad + used + 1.6f * tu, baseline, unitSize, fonts.mono, Neon.FG_SECONDARY, Paint.Align.LEFT)
 
-        if (t.sub.isNotEmpty()) text(c, t.sub, box.left + pad, box.bottom - pad - 0.6f * u, 3.7f * u, fonts.mono, Neon.FG_SECONDARY, Paint.Align.LEFT, maxWidth = inner, tracking = 0.06f)
+        if (t.sub.isNotEmpty()) text(c, t.sub, box.left + pad, top + 29f * tu - pad - 0.6f * tu, 3.7f * tu, fonts.mono, Neon.FG_SECONDARY, Paint.Align.LEFT, maxWidth = inner, tracking = 0.06f)
     }
 
     // ------------------------------------------------------------------ primitives
+
+    /** Largest size <= [size] at which [str] (mono face) fits in [maxWidth]. */
+    private fun fitSize(str: String, size: Float, maxWidth: Float): Float {
+        p.typeface = fonts.mono; p.fontVariationSettings = null; p.letterSpacing = 0f; p.textSize = size
+        val w = p.measureText(str)
+        return if (w > maxWidth && w > 0f) size * maxWidth / w else size
+    }
 
     /** Draws text; returns the width actually used. [maxWidth] > 0 shrinks the text to fit. */
     private fun text(
