@@ -27,6 +27,7 @@ data class RouteOptions(
         if (avoidTolls) it["avoid_toll"] = "1"
         if (avoidMotorways) it["avoid_motorways"] = "1"
     }
+}
 
 /**
  * Car routing with no network, on top of BRouter and its `.rd5` segment files.
