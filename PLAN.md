@@ -1,3 +1,8 @@
+> **Direction change (latest):** the goal is now just a trip dashboard: trip timer, miles, average / moving speed, time stopped.
+> No routing, no progress-against-route, no maps. The plan below is the old route-based design and is kept for history.
+> `:engine` is now a small route-free tracker (`TripTracker`, 13 tests). The Android app is parked (see `settings.gradle.kts`;
+> last working version `0f780cf`). Next: port the tracker into a fork of Open Launcher as a dashboard widget.
+
 # ROADTRIP//GRID — plan & feasibility
 
 A phone + Android Auto trip tracker. Enter `Harrisonburg, VA → Kalona, IA`, drive, and watch a

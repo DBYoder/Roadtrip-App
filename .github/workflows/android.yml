@@ -1,4 +1,4 @@
-name: android
+name: engine
 
 on:
   push:
@@ -6,10 +6,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  apk:
+  test:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write   # needed to publish the pre-release below
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -18,47 +16,4 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Engine tests
-        run: ./gradlew :engine:test :offline:test --stacktrace
-      - name: Render HUD previews
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
-      - name: Publish previews (branch ci-previews)
-        if: always() && github.event_name == 'push' && hashFiles('app/build/previews/*.png') != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          rm -rf /tmp/pv && mkdir /tmp/pv && cp app/build/previews/*.png /tmp/pv/
-          cd /tmp/pv && git init -q && git checkout -q -b ci-previews
-          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com add -A
-          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -q -m "HUD previews for $GITHUB_SHA"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-previews
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
-      - name: Inspect APK
-        run: |
-          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
-          AAPT2=$(ls $ANDROID_HOME/build-tools/*/aapt2 | sort -V | tail -1)
-          ls -la "$APK"
-          echo "--- badging"; "$AAPT2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|uses-permission|application-label:|launchable)"
-          echo "--- car service + metadata (merged manifest)"
-          "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" | grep -E "service|CarAppService|category|minCarApiLevel|car.application|permission" | head -30
-          echo "--- packaged assets/resources"
-          unzip -l "$APK" | grep -E "us-states|automotive_app_desc|\.ttf"
-          unzip -l "$APK" | grep -c "classes.*dex" | sed "s/^/dex files: /"
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: roadtrip-grid-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-      - name: Publish pre-release (sideload download)
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cp app/build/outputs/apk/debug/app-debug.apk roadtrip-grid-debug.apk
-          gh release delete spike-latest --cleanup-tag --yes || true
-          gh release create spike-latest roadtrip-grid-debug.apk \
-            --prerelease \
-            --target "$GITHUB_SHA" \
-            --title "Roadtrip//Grid spike (latest build)" \
-            --notes "Debug build of commit ${GITHUB_SHA::7}. Sideload only; simulated drive, no real GPS yet. Test steps: docs/ANDROID_AUTO_SPIKE.md. This release is replaced on every push."
+        run: ./gradlew :engine:test --stacktrace

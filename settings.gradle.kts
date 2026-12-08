@@ -36,10 +36,9 @@ dependencyResolutionManagement {
 }
 rootProject.name = "roadtrip-app"
 include(":engine")
-include(":brouter")
-include(":offline")
-// The Android app needs Google's Maven + SDK. Machines that can't reach them (e.g. a locked-down sandbox) can build and
-// test :engine alone with -PnoAndroid=true.
-if (providers.gradleProperty("noAndroid").orNull != "true") {
+// PARKED: the Android app (HUD / Android Auto / routing) was written against the old route-based engine and no longer
+// compiles. Its last working version is commit 0f780cf. The dashboard is moving into an Open Launcher widget instead.
+// Build it anyway with -PwithApp=true.
+if (providers.gradleProperty("withApp").orNull == "true") {
     include(":app")
 }

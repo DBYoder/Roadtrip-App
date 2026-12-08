@@ -1,13 +1,10 @@
 plugins {
     kotlin("jvm")
-    application
 }
 
 group = "app.roadtrip"
 
 dependencies {
-    // JSON tree parsing only (no codegen plugin needed); works on Android too.
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     testImplementation(kotlin("test"))
 }
 
@@ -20,9 +17,6 @@ kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
-application {
-    mainClass.set("app.roadtrip.engine.sim.DemoKt")
-}
 
 tasks.test {
     useJUnitPlatform()
