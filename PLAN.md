@@ -148,9 +148,12 @@ for anything read at a glance. In the car UI use `fg-secondary` or brighter, 4.5
 
 ## 6. Phases
 
-**Phase 0 — Spike (go/no-go).** Minimal Car App: Navigation category, `Surface` draws a cyan
-progress bar, runs in the Desktop Head Unit and on a real car/head unit with Unknown sources on.
-Confirms §2 assumptions. *Needs a machine with Android Studio/SDK.*
+**Phase 0 — Spike (go/no-go).** 🟡 **Built, CI-verified, awaiting a device run.** `app/` is a Navigation-category
+Car App whose `Surface` draws the full Neon Grid HUD (progress bar split by state, speed / moving avg / stopped / ETA /
+remaining / per-state tiles), driven by the engine's drive simulator. One `NeonRenderer` serves both the phone preview
+and the car. GitHub Actions builds the debug APK and asserts the merged manifest (nav category, both Car permissions,
+fonts, boundary data). **Not yet verified:** that a real Android Auto host (DHU or car) accepts it and shows the Surface.
+Test steps and a pass/fail table: `docs/ANDROID_AUTO_SPIKE.md`.
 
 **Phase 1 — `:engine`.** ✅ **Done** (see `engine/README.md`). Route model, snapping, state segmentation,
 moving/stopped detection, pace and ETA, a drive simulator, and 35 unit tests (all passing; CI in
@@ -190,5 +193,9 @@ first for that reason.
 - **Units:** miles / mph.
 
 ## 9. Next
-Phase 2 (phone app) and Phase 0 (Android Auto spike) both need the Android modules; the next step is adding
-`:design`, `:app`, `:car` plus a CI job that builds the debug APK.
+1. Run the spike on the DHU (then the car) and report the pass/fail table in `docs/ANDROID_AUTO_SPIKE.md`.
+2. If it passes: Phase 2 (real trip entry via Nominatim/OSRM, foreground location service, Room, phone screens).
+   If not: switch to the `PaneTemplate` + bitmap fallback in §2 based on how it failed.
+
+Build notes: the spike is a single `:app` module (renderer + car + phone), not the `:design`/`:car` split sketched in §3;
+we split once the spike proves out. Sandboxes that can't reach Google's Maven can still run `./gradlew :engine:test -PnoAndroid=true`.
