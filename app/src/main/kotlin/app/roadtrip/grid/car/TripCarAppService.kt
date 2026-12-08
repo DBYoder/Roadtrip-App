@@ -17,7 +17,7 @@ class TripCarAppService : CarAppService() {
 
     override fun onCreateSession(): Session = object : Session() {
         override fun onCreateScreen(intent: Intent): Screen {
-            TripRepository.ensureLoaded()
+            TripRepository.ensureLoaded(carContext)
             return TripScreen(carContext)
         }
     }

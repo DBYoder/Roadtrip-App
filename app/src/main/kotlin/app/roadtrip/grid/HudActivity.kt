@@ -10,17 +10,18 @@ import android.view.WindowManager
 
 /**
  * Full-screen HUD for a head unit (or any screen): no system bars, screen stays on.
- * Tap = start/stop the simulated drive (spike controls). Long-press or Back = exit.
+ * Tap = start/stop the demo drive (only when no real trip exists, so a stray tap can't disturb a live trip).
+ * Long-press or Back = exit.
  */
 class HudActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val view = NeonView(this)
-        view.setOnClickListener { TripRepository.toggleSim() }
+        view.setOnClickListener { if (TripRepository.source != TripRepository.Source.LIVE) TripRepository.toggleSim() }
         view.setOnLongClickListener { finish(); true }
         setContentView(view)
-        TripRepository.ensureLoaded()
+        TripRepository.ensureLoaded(this)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

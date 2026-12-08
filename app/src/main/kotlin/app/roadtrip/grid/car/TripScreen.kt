@@ -117,9 +117,9 @@ class TripScreen(carContext: CarContext) : Screen(carContext) {
         val strip = ActionStrip.Builder()
             .addAction(
                 Action.Builder()
-                    .setTitle(if (running) "STOP SIM" else "START SIM")
+                    .setTitle(TripRepository.primaryLabel())
                     .setOnClickListener {
-                        TripRepository.toggleSim()
+                        TripRepository.primaryAction()
                         invalidate()
                     }
                     .build(),

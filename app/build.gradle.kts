@@ -12,7 +12,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0-spike"
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -44,6 +44,7 @@ tasks.withType<Test>().configureEach {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":offline"))
     implementation("androidx.car.app:app:1.4.0")
     implementation("androidx.car.app:app-projected:1.4.0")
     implementation("androidx.lifecycle:lifecycle-common:2.8.7")
