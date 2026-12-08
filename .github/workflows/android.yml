@@ -19,6 +19,16 @@ jobs:
         run: ./gradlew :engine:test --stacktrace
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Inspect APK
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          AAPT2=$(ls $ANDROID_HOME/build-tools/*/aapt2 | sort -V | tail -1)
+          ls -la "$APK"
+          echo "--- badging"; "$AAPT2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|uses-permission|application-label:|launchable)"
+          echo "--- car service + metadata (merged manifest)"
+          "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" | grep -E "service|CarAppService|category|minCarApiLevel|car.application|permission" | head -30
+          echo "--- packaged assets/resources"
+          unzip -l "$APK" | grep -E "fonts/|us-states|automotive_app_desc|classes" | head
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
