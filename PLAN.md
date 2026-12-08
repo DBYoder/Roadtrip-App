@@ -207,16 +207,20 @@ Consequences:
 
 ## 8. Decisions (settled)
 - **Build:** GitHub Actions produces the sideloadable APK. No local Android Studio assumed.
-- **Routing/geocoding:** free services: OSRM (route) + Nominatim (geocode). Doesn't need to be perfect.
+- **Routing/geocoding:** ~~online OSRM + Nominatim~~ superseded: the head unit must work **completely offline** (connecting it to
+  Wi-Fi or a hotspot is a pain). Routing is on-device BRouter (`:brouter`, vendored; `:offline` adapter `OfflineRouter`); map data
+  is `.rd5` tiles loaded once. The OSRM/Nominatim URL builders stay in `:engine` as an optional online path.
 - **Testing:** emulator / Android Auto Desktop Head Unit first, driven by the simulator in `:engine`; real head unit later.
 - **Units:** miles / mph.
 
 ## 9. Next
 1. Install on the head unit and try `FULL SCREEN HUD` with the simulated drive (`docs/HEAD_UNIT.md`). HUD layouts for ultra-wide,
    16:9, narrow panels and portrait are already adaptive and are rendered in CI (branch `ci-previews`).
-2. Phase 2, head-unit first: foreground location service (platform GPS), trip entry (Nominatim + OSRM, online via hotspot or a
-   trip file), persisted trip + event log for crash-resume, real controls (pause / resume / finish) replacing the sim taps.
-3. Android Auto car test (`docs/ANDROID_AUTO_SPIKE.md`) stays optional.
+2. Offline routing (in progress): `:brouter` + `OfflineRouter` done and tested against a real rd5. Still to do: offline place
+   search (bundled GeoNames list), map-data provisioning (which tiles, where from, how onto the unit), wiring into the app,
+   and a real-size timing/size check with the actual trip tiles (needs data from brouter.de, blocked in the sandbox; CI can fetch).
+3. Phase 2, head-unit first: foreground location service (platform GPS), trip entry (offline place search + `OfflineRouter`), persisted trip + event log for crash-resume, real controls (pause / resume / finish) replacing the sim taps.
+4. Android Auto car test (`docs/ANDROID_AUTO_SPIKE.md`) stays optional.
 
 Build notes: the spike is a single `:app` module (renderer + car + phone), not the `:design`/`:car` split sketched in §3;
-we split once the spike proves out. Sandboxes that can't reach Google's Maven can still run `./gradlew :engine:test -PnoAndroid=true`.
+we split once the spike proves out. Sandboxes that can't reach Google's Maven can still run `./gradlew :engine:test :offline:test -PnoAndroid=true`.

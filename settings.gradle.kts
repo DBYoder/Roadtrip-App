@@ -36,6 +36,8 @@ dependencyResolutionManagement {
 }
 rootProject.name = "roadtrip-app"
 include(":engine")
+include(":brouter")
+include(":offline")
 // The Android app needs Google's Maven + SDK. Machines that can't reach them (e.g. a locked-down sandbox) can build and
 // test :engine alone with -PnoAndroid=true.
 if (providers.gradleProperty("noAndroid").orNull != "true") {
