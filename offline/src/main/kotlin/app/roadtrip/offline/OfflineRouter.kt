@@ -19,11 +19,14 @@ data class RouteOptions(
     val avoidTolls: Boolean = false,
     val avoidMotorways: Boolean = false,
 ) {
-    internal fun toParams(): HashMap<String, String> = hashMapOf(
-        "avoid_toll" to (if (avoidTolls) "1" else "0"),
-        "avoid_motorways" to (if (avoidMotorways) "1" else "0"),
-    )
-}
+    /**
+     * Only enabled flags are passed. BRouter caches a compiled profile under a checksum that SUMS the hashes of the
+     * overrides, so {avoid_toll=1, avoid_motorways=0} and {avoid_toll=0, avoid_motorways=1} would share one cache entry.
+     */
+    internal fun toParams(): HashMap<String, String> = HashMap<String, String>().also {
+        if (avoidTolls) it["avoid_toll"] = "1"
+        if (avoidMotorways) it["avoid_motorways"] = "1"
+    }
 
 /**
  * Car routing with no network, on top of BRouter and its `.rd5` segment files.

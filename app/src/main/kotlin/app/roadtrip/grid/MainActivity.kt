@@ -28,6 +28,7 @@ import app.roadtrip.engine.Fmt
 import app.roadtrip.engine.LatLng
 import app.roadtrip.engine.Place
 import app.roadtrip.engine.TripStatus
+import app.roadtrip.offline.RouteOptions
 
 /**
  * Phone / head-unit control screen: plan a trip (offline), manage map data, begin / pause / end, open the full-screen HUD.
@@ -50,6 +51,8 @@ class MainActivity : Activity() {
     private lateinit var destField: PlaceField
     private lateinit var viaField: PlaceField
     private lateinit var planBtn: Button
+    private lateinit var tollsBtn: Button
+    private var avoidTolls = false
     private lateinit var downloadBtn: Button
     private lateinit var cancelBtn: Button
     private lateinit var mapInfo: TextView
@@ -113,6 +116,11 @@ class MainActivity : Activity() {
         destField = PlaceField("to  (e.g. Kalona, IA)", withHere = false)
         viaField = PlaceField("via  (optional, steers the route)", withHere = false)
         listOf(originField, destField, viaField).forEach { planSection.addView(it.view) }
+        tollsBtn = neonButton("toll roads: allowed", Neon.FG_SECONDARY) {
+            avoidTolls = !avoidTolls
+            tollsBtn.text = if (avoidTolls) "TOLL ROADS: AVOIDED" else "TOLL ROADS: ALLOWED"
+        }
+        planSection.addView(tollsBtn, matchWidth().also { it.setMargins(px(3), px(8), px(3), 0) })
         planBtn = neonButton("plan route", Neon.CYAN) { planRoute() }
         planSection.addView(planBtn, matchWidth().also { it.setMargins(px(3), px(8), px(3), 0) })
         downloadBtn = neonButton("download missing map tiles", Neon.MAGENTA) { TripRepository.downloadMissing() }
@@ -168,7 +176,7 @@ class MainActivity : Activity() {
         val v = if (vText.isEmpty()) null else viaField.resolve().also {
             if (it == null) { note.text = "Couldn't find the via place \"$vText\"."; return }
         }
-        TripRepository.plan(TripRepository.PlanRequest(o, d, v))
+        TripRepository.plan(TripRepository.PlanRequest(o, d, v, RouteOptions(avoidTolls = avoidTolls)))
     }
 
     private fun confirmEnd() {

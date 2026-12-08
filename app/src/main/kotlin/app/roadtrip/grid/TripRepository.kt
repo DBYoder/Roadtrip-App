@@ -18,6 +18,7 @@ import app.roadtrip.engine.sim.SimConfig
 import app.roadtrip.engine.sim.SimStop
 import app.roadtrip.offline.OfflineRouter
 import app.roadtrip.offline.PlaceIndex
+import app.roadtrip.offline.RouteOptions
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -31,7 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 object TripRepository {
     enum class Source { NONE, SIM, LIVE }
 
-    class PlanRequest(val origin: Place, val destination: Place, val via: Place?)
+    class PlanRequest(val origin: Place, val destination: Place, val via: Place?, val options: RouteOptions = RouteOptions())
 
     private const val TICK_MS = 100L
     private const val MILE = 1609.344
@@ -132,7 +133,7 @@ object TripRepository {
                 val points = listOfNotNull(req.origin.location, req.via?.location, req.destination.location)
                 missing = router.missingTiles(points)
                 if (missing.isEmpty()) {
-                    val data = router.route(req.origin.location, req.destination.location, listOfNotNull(req.via?.location))
+                    val data = router.route(req.origin.location, req.destination.location, listOfNotNull(req.via?.location), req.options)
                     val s = StoredTrip(System.currentTimeMillis().toString(), req.origin.displayName, req.destination.displayName, data)
                     newTrip = s.toTrip()
                     store.saveTrip(s)
