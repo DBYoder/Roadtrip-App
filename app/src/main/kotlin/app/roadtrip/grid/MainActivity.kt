@@ -31,6 +31,17 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(px(16), px(24), px(16), px(16))
             setBackgroundColor(Neon.VOID)
+            // Android 15+ draws edge-to-edge: keep content clear of the status/navigation bars and display cutouts.
+            @Suppress("DEPRECATION")
+            setOnApplyWindowInsetsListener { v, insets ->
+                v.setPadding(
+                    px(16) + insets.systemWindowInsetLeft,
+                    px(24) + insets.systemWindowInsetTop,
+                    px(16) + insets.systemWindowInsetRight,
+                    px(16) + insets.systemWindowInsetBottom,
+                )
+                insets
+            }
         }
 
         root.addView(TextView(this).apply {

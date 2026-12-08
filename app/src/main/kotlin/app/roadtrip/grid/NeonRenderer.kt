@@ -163,11 +163,11 @@ class NeonRenderer(private val fonts: NeonFonts) {
                 if (s?.etaMs != null) "VS PLAN ${Fmt.signedDuration(ahead)}" else "",
                 if (s?.etaMs == null) Neon.FG_PRIMARY else if (ahead >= 0) Neon.LIME else Neon.RED, false,
             ),
-            Tile("REMAINING", s?.let { String.format(Locale.US, "%,.0f", Fmt.miles(it.remainingM)) } ?: "--", "MI", s?.let { "OF ${Fmt.distance(it.totalM)}" } ?: "", Neon.FG_PRIMARY, false),
+            Tile("REMAINING", s?.let { String.format(Locale.US, "%,.0f", Fmt.miles(it.remainingM)) } ?: "--", "MI", s?.let { "OF ${Fmt.distance(it.totalM).uppercase(Locale.US)}" } ?: "", Neon.FG_PRIMARY, false),
             Tile(
                 if (cur != null) "${cur.code} TIME LEFT" else "STATE LEFT",
                 cur?.let { Fmt.duration(it.remainingMs) } ?: "--", "",
-                cur?.let { "${Fmt.distance(it.remainingM)} IN ${it.name.uppercase(Locale.US)}" } ?: "",
+                cur?.let { "${Fmt.distance(it.remainingM).uppercase(Locale.US)} IN ${it.name.uppercase(Locale.US)}" } ?: "",
                 Neon.MAGENTA, true,
             ),
         )
