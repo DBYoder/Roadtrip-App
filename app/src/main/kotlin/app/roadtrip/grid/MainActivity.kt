@@ -10,6 +10,8 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.content.Intent
 import android.widget.TextView
 
 /**
@@ -60,7 +62,8 @@ class MainActivity : Activity() {
         })
 
         // Same renderer as the car Surface, sized 16:9 like a head unit.
-        val previewWidth = resources.displayMetrics.widthPixels - px(32)
+        val dm = resources.displayMetrics
+        val previewWidth = minOf(dm.widthPixels - px(32), (dm.heightPixels * 0.6f * 16 / 9).toInt())
         root.addView(NeonView(this), LinearLayout.LayoutParams(previewWidth, previewWidth * 9 / 16))
 
         status = TextView(this).apply {
@@ -86,10 +89,12 @@ class MainActivity : Activity() {
             neonButton("sim 600x", Neon.MAGENTA) { TripRepository.startSim(600) },
             neonButton("stop", Neon.RED) { TripRepository.stopSim() },
         )
+        val hudButton = neonButton("full screen hud", Neon.LIME) { startActivity(Intent(this, HudActivity::class.java)) }
         buttons.forEach { b ->
             row.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.setMargins(px(3), 0, px(3), 0) })
         }
         root.addView(row)
+        root.addView(hudButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.setMargins(px(3), px(6), px(3), 0) })
 
         root.addView(TextView(this).apply {
             typeface = Typeface.create(fonts.body, Typeface.NORMAL)
@@ -97,11 +102,11 @@ class MainActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             gravity = Gravity.START
             setPadding(0, px(16), 0, 0)
-            text = "On the car screen: open Roadtrip//Grid from the launcher (it appears as a navigation app). " +
-                "The START SIM action button there runs the same drive. See docs/ANDROID_AUTO_SPIKE.md."
+            text = "FULL SCREEN HUD is the head-unit view: tap starts/stops the simulated drive, long-press or Back exits. " +
+                "On Android Auto the app appears as a navigation app; see docs/ANDROID_AUTO_SPIKE.md."
         })
 
-        setContentView(root)
+        setContentView(ScrollView(this).apply { setBackgroundColor(Neon.VOID); isFillViewport = true; addView(root) })
         TripRepository.ensureLoaded()
     }
 

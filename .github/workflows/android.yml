@@ -19,6 +19,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Engine tests
         run: ./gradlew :engine:test --stacktrace
+      - name: Render HUD previews
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+      - name: Publish previews (branch ci-previews)
+        if: always() && github.event_name == 'push' && hashFiles('app/build/previews/*.png') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf /tmp/pv && mkdir /tmp/pv && cp app/build/previews/*.png /tmp/pv/
+          cd /tmp/pv && git init -q && git checkout -q -b ci-previews
+          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com add -A
+          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -q -m "HUD previews for $GITHUB_SHA"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-previews
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
       - name: Inspect APK

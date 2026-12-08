@@ -24,6 +24,21 @@ class NeonRenderer(private val fonts: NeonFonts) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val r = RectF()
 
+    /** How the six stat tiles are arranged, chosen from the drawing area's aspect ratio. */
+    enum class Layout(val cols: Int, val rows: Int) {
+        WIDE(6, 1),      // ultra-wide head unit strips
+        STANDARD(3, 2),  // phone preview, 16:9 head units, Android Auto
+        NARROW(2, 3);    // tall/narrow panels
+
+        companion object {
+            fun forAspect(aspect: Float) = when {
+                aspect >= 2.2f -> WIDE
+                aspect >= 1.25f -> STANDARD
+                else -> NARROW
+            }
+        }
+    }
+
     /** @param visible area not covered by the host's UI overlays (Android Auto reports this); empty = whole canvas. */
     fun draw(c: Canvas, width: Int, height: Int, visible: Rect, trip: Trip?, s: TripSnapshot?) {
         c.drawColor(Neon.VOID)
@@ -32,7 +47,9 @@ class NeonRenderer(private val fonts: NeonFonts) {
         val vis = if (visible.isEmpty) Rect(0, 0, width, height) else visible
         val m = vis.height() * 0.03f
         val area = RectF(vis.left + m * 1.5f, vis.top + m, vis.right - m * 1.5f, vis.bottom - m)
-        val u = area.height() / 100f
+        val layout = Layout.forAspect(area.width() / area.height())
+        // Narrow panels (e.g. a third of a head unit) are sized by their width so text doesn't outgrow the box.
+        val u = if (layout == Layout.NARROW) min(area.height() / 100f, area.width() / 80f) else area.height() / 100f
 
         if (trip == null) {
             text(c, "LOADING TRIP...", area.centerX(), area.centerY(), 7 * u, fonts.mono, Neon.CYAN, Paint.Align.CENTER, glow = 3 * u)
@@ -42,7 +59,7 @@ class NeonRenderer(private val fonts: NeonFonts) {
 
         drawHeader(c, area, u, trip, s)
         drawBar(c, area, u, trip, s)
-        drawTiles(c, area, u, trip, s)
+        drawTiles(c, area, u, trip, s, layout)
         scanlines(c, width, height)
     }
 
@@ -133,11 +150,11 @@ class NeonRenderer(private val fonts: NeonFonts) {
 
     // ------------------------------------------------------------------ stat tiles
 
-    private fun drawTiles(c: Canvas, a: RectF, u: Float, trip: Trip, s: TripSnapshot?) {
+    private fun drawTiles(c: Canvas, a: RectF, u: Float, trip: Trip, s: TripSnapshot?, layout: Layout) {
         val top = a.top + 38.5f * u
         val gap = 2.2f * u
-        val rows = 2
-        val cols = 3
+        val rows = layout.rows
+        val cols = layout.cols
         val tw = (a.width() - gap * (cols - 1)) / cols
         val th = (a.bottom - top - gap * (rows - 1)) / rows
 
