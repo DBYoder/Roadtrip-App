@@ -34,6 +34,12 @@ class RealTripTest {
         println("ROUTE: %.0f mi, %.1f h planned, %d points, %.1f s to compute, heap in use ~%d MB (max %d MB)".format(
             data.distanceM / 1609.344, data.durationS / 3600, data.points.size, secs, usedMb, rt.maxMemory() / 1_000_000))
         println("AVG PLANNED SPEED: %.1f mph".format(data.distanceM / data.durationS * 2.23694))
+        val trip = app.roadtrip.engine.TripFactory.fromRouteData("t", "Harrisonburg, VA", "Kalona, IA", data)
+        println("STATES: " + trip.states.joinToString(" > ") { "%s %.0fmi %.1fh".format(it.code, (it.endM - it.startM) / 1609.344, it.plannedDurationS / 3600) })
+        val r = trip.route
+        println("WAYPOINTS: " + (0..10).joinToString(" ") { k ->
+            val p = r.pointAt(r.totalM * k / 10); "%.2f,%.2f".format(p.lat, p.lon) })
+        println("STRAIGHT: %.0f mi".format(app.roadtrip.engine.Geo.distanceM(start, end) / 1609.344))
         // Second route (warm caches) to see steady-state cost.
         val t1 = System.nanoTime()
         router.route(start, end)
