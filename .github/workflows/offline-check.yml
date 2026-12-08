@@ -1,0 +1,30 @@
+name: offline-check
+# Manual: downloads real BRouter tiles for Harrisonburg -> Kalona and measures size, time and memory.
+on:
+  workflow_dispatch:
+    inputs:
+      segments_url:
+        description: Base URL of rd5 tiles
+        default: https://brouter.de/brouter/segments4
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Download tiles
+        run: |
+          mkdir -p rd5
+          for t in W80_N35 W85_N35 W90_N35 W95_N35 W80_N40 W85_N40 W90_N40 W95_N40; do
+            curl -fSL --retry 3 -o rd5/$t.rd5 "${{ inputs.segments_url }}/$t.rd5" || rm -f rd5/$t.rd5
+          done
+          ls -la rd5
+      - name: Route Harrisonburg -> Kalona
+        env:
+          RD5_DIR: ${{ github.workspace }}/rd5
+          JAVA_TOOL_OPTIONS: -Xmx512m
+        run: ./gradlew :offline:test --tests '*RealTripTest*' -PnoAndroid=true -i --stacktrace | grep -E "TILES|NEEDED|MISSING|ROUTE|AVG|SECOND|skipped|FAILED|Exception|mismatch|Error" || true
+      - name: Result
+        run: grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' offline/build/test-results/test/*RealTrip*.xml
