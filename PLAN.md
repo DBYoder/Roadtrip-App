@@ -223,7 +223,7 @@ Consequences:
    MIT data). Still to do: map-data provisioning in the app (copy tiles by USB/file manager or one-time Wi-Fi download; show
    which tiles a trip needs), routing on a background thread with a progress screen (expect minutes on a head unit CPU, set
    `largeHeap`), and an optional via-point so the user can steer the route (e.g. via Columbus).
-3. Phase 2, head-unit first: foreground location service (platform GPS), trip entry (offline place search + `OfflineRouter`), persisted trip + event log for crash-resume, real controls (pause / resume / finish) replacing the sim taps.
+3. ~~Phase 2, head-unit first:~~ **built, untested on a device** (CI compiles it): foreground location service (platform GPS), trip entry (offline place search + `OfflineRouter`), persisted trip + event log for crash-resume, real controls (pause / resume / finish) replacing the sim taps.
 4. Android Auto car test (`docs/ANDROID_AUTO_SPIKE.md`) stays optional.
 
 Build notes: the spike is a single `:app` module (renderer + car + phone), not the `:design`/`:car` split sketched in §3;
