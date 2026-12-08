@@ -8,6 +8,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to publish the pre-release below
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -36,3 +38,15 @@ jobs:
           name: roadtrip-grid-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Publish pre-release (sideload download)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk roadtrip-grid-debug.apk
+          gh release delete spike-latest --cleanup-tag --yes || true
+          gh release create spike-latest roadtrip-grid-debug.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Roadtrip//Grid spike (latest build)" \
+            --notes "Debug build of commit ${GITHUB_SHA::7}. Sideload only; simulated drive, no real GPS yet. Test steps: docs/ANDROID_AUTO_SPIKE.md. This release is replaced on every push."
