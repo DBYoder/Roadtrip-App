@@ -1,5 +1,7 @@
 pluginManagement {
     repositories {
+        // Google-hosted mirror of Maven Central: Central itself rate-limits (HTTP 429) shared CI/proxy IPs.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
         mavenCentral()
         google {
@@ -20,6 +22,8 @@ pluginManagement {
 }
 dependencyResolutionManagement {
     repositories {
+        // Google-hosted mirror of Maven Central: Central itself rate-limits (HTTP 429) shared CI/proxy IPs.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         google {
             content {
